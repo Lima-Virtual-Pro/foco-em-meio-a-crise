@@ -1,33 +1,30 @@
-const CACHE_NAME = "alcance-studio-unificado-5.1.4";
-const CORE = [
+const CACHE = "alcance-studio-static-v2-2";
+const ASSETS = [
   "./",
-  "./index.html",
+  "./Alcance Studio-Android.html",
+  "./config.js",
   "./manifest.webmanifest",
-  "./icon-192.png",
-  "./icon-512.png",
-  "./icon-maskable-512.png",
-  "./politica-de-privacidade.html",
-  "./termos-de-uso.html",
-  "./modules/inteligencia/index.html",
-  "./modules/inteligencia/config.js",
-  "./modules/inteligencia/manifest.webmanifest",
-  "./modules/inteligencia/privacidade.html",
-  "./modules/inteligencia/termos.html"
+  "./termos.html",
+  "./privacidade.html",
+  "./styles.css",
+  "./alcance-studio-marca.png",
+  "./alcance-studio-icon-512.png"
 ];
 self.addEventListener("install", event => {
-  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(CORE)).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith("alcance-studio-") && key !== CACHE_NAME).map(key => caches.delete(key)))).then(() => self.clients.claim()));
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key)))).then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", event => {
-  const request = event.request;
-  if (request.method !== "GET" || new URL(request.url).origin !== self.location.origin) return;
-  event.respondWith(fetch(request).then(response => {
-    if (response && response.ok) {
+  if (event.request.method !== "GET") return;
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return;
+  event.respondWith(caches.match(event.request).then(cached => cached || fetch(event.request).then(response => {
+    if (response.ok && response.type === "basic") {
       const copy = response.clone();
-      caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
+      caches.open(CACHE).then(cache => cache.put(event.request, copy));
     }
     return response;
-  }).catch(() => caches.match(request).then(cached => cached || (request.mode === "navigate" ? caches.match("./index.html") : Response.error()))));
+  }).catch(() => caches.match("./Alcance Studio-Android.html"))));
 });
